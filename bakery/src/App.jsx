@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ShoppingBag,
   Search,
@@ -98,6 +98,69 @@ const FontAndStyleInjector = () => {
       .animate-fade-in {
         animation: fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
+      @keyframes mummaStickerSpin {
+        to { transform: rotate(360deg); }
+      }
+      .animate-sticker-spin {
+        animation: mummaStickerSpin 18s linear infinite;
+      }
+      .cookie-crumb {
+        position: fixed;
+        z-index: 9999;
+        pointer-events: none;
+        border-radius: 40% 60% 55% 45%;
+        animation: crumbPop 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes crumbPop {
+        to {
+          opacity: 0;
+          transform: translate(var(--tx), var(--ty)) scale(0.35) rotate(180deg);
+        }
+      }
+      html.has-scroll-reveal [data-reveal] {
+        opacity: 0;
+        transition:
+          opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: var(--reveal-delay, 0ms);
+        will-change: opacity, transform;
+      }
+      html.has-scroll-reveal [data-reveal='up'] {
+        transform: translate3d(0, 48px, 0);
+      }
+      html.has-scroll-reveal [data-reveal='line'] {
+        transform: translate3d(0, 112%, 0) skewY(4deg);
+      }
+      html.has-scroll-reveal [data-reveal].is-revealed {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) skewY(0);
+      }
+      @keyframes bakeryRibbonScroll {
+        to { transform: translate3d(-50%, 0, 0); }
+      }
+      .bakery-ribbon-track {
+        animation: bakeryRibbonScroll 44s linear infinite;
+        width: max-content;
+        will-change: transform;
+      }
+      .bakery-ribbon:hover .bakery-ribbon-track,
+      .bakery-ribbon:focus-within .bakery-ribbon-track {
+        animation-play-state: paused;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .animate-sticker-spin,
+        .cookie-crumb {
+          animation: none !important;
+        }
+        html.has-scroll-reveal [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+        }
+        .bakery-ribbon-track {
+          animation: none;
+        }
+      }
     `}</style>
   );
 };
@@ -107,7 +170,7 @@ const FontAndStyleInjector = () => {
 // ============================================================================
 const IMAGES = {
   heroCake:
-    'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1920&q=85',
+    'https://bernicebakery.com/cdn/shop/files/BERNICE_HeroCakeImage.jpg?v=1771967179&width=1920',
   catCustomCakes:
     'https://images.unsplash.com/photo-1535254973040-607b474cb50d?auto=format&fit=crop&w=900&q=80',
   catHampers:
@@ -178,7 +241,7 @@ const IMAGES = {
 };
 
 // SafeImage with elegant warm-toned fallback if network slows down
-const SafeImage = ({ src, alt, className = '', style = {} }) => {
+const SafeImage = ({ src, alt, className = '', style = {}, loading = 'lazy', fetchPriority }) => {
   const [imgSrc, setImgSrc] = useState(src);
   const [failed, setFailed] = useState(false);
 
@@ -203,7 +266,8 @@ const SafeImage = ({ src, alt, className = '', style = {} }) => {
     <img
       src={imgSrc}
       alt={alt}
-      loading="lazy"
+      loading={loading}
+      fetchPriority={fetchPriority}
       onError={() => setFailed(true)}
       className={className}
       style={style}
@@ -900,6 +964,70 @@ const PRODUCTS = [
   }
 ];
 
+const PRODUCTS_PER_BATCH = 8;
+const INGREDIENT_CALLOUT_POSITIONS = [
+  'top-[18%] left-[7%] -rotate-6',
+  'top-[36%] right-[6%] rotate-6',
+  'bottom-[18%] left-[14%] rotate-3'
+];
+
+const spawnCookieCrumbs = (event) => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const bounds = event.currentTarget.getBoundingClientRect();
+  const originX = event.clientX || bounds.left + bounds.width / 2;
+  const originY = event.clientY || bounds.top + bounds.height / 2;
+  const colors = ['#4B3028', '#D69B4C', '#EAD8D0', '#8C583A', '#D8C3A5'];
+
+  for (let index = 0; index < 12; index += 1) {
+    const crumb = document.createElement('span');
+    const angle = (Math.PI * 2 * index) / 12 + (Math.random() - 0.5) * 0.5;
+    const distance = 42 + Math.random() * 58;
+    const size = 5 + Math.random() * 6;
+
+    crumb.className = 'cookie-crumb';
+    crumb.setAttribute('aria-hidden', 'true');
+    crumb.style.left = `${originX}px`;
+    crumb.style.top = `${originY}px`;
+    crumb.style.width = `${size}px`;
+    crumb.style.height = `${size}px`;
+    crumb.style.backgroundColor = colors[index % colors.length];
+    crumb.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+    crumb.style.setProperty('--ty', `${Math.sin(angle) * distance - 18}px`);
+
+    document.body.appendChild(crumb);
+    window.setTimeout(() => crumb.remove(), 680);
+  }
+};
+
+const RotatingBakerySticker = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="group relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#4B3028] bg-[#EAD8D0] text-[#30221D] shadow-[4px_4px_0px_#4B3028] transition-transform duration-300 hover:scale-105 sm:h-28 sm:w-28"
+    aria-label="Order fresh bakes"
+  >
+    <svg viewBox="0 0 120 120" className="absolute inset-0 box-border h-full w-full p-1.5 animate-sticker-spin group-hover:[animation-play-state:paused]">
+      <defs>
+        <path
+          id="mumma-bakery-sticker-circle"
+          d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+        />
+      </defs>
+      <text className="fill-[#4B3028] text-[10px] font-bold uppercase tracking-[0.16em]">
+        <textPath href="#mumma-bakery-sticker-circle" startOffset="0%">
+          • BAKED FRESH DAILY • MUMMA&apos;S LOVE
+        </textPath>
+      </text>
+    </svg>
+    <span className="absolute text-center font-serif-editorial text-sm font-bold leading-tight">
+      ORDER
+      <br />
+      FRESH
+    </span>
+  </button>
+);
+
 // ============================================================================
 // 5. REUSABLE PRODUCT CARD COMPONENT
 // ============================================================================
@@ -911,27 +1039,60 @@ const ProductCard = ({
   isWishlisted,
   onToggleWishlist
 }) => {
+  const [quantity, setQuantity] = useState(1);
   const defaultVariant = product.variants[0];
 
   return (
-    <div className="group flex flex-col bg-[#FFFDF9] border border-[#D8C3A5]/45 transition-all duration-500 hover:border-[#4B3028]/50 hover:shadow-[0_12px_36px_-12px_rgba(48,34,29,0.12)]">
+      <div
+        data-reveal="up"
+        data-reveal-key={`product-${product.id}`}
+        className="group flex flex-col rounded-t-[136px] rounded-b-lg border border-[#D8C3A5]/75 bg-[#FFFDF9] p-2.5 transition-all duration-500 hover:-translate-y-1 hover:border-[#4B3028]/50 hover:shadow-[5px_5px_0px_rgba(75,48,40,0.22)] motion-reduce:transform-none"
+      >
       {/* Image Container */}
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#F3ECE1]">
+      <div className="relative aspect-[4/4.6] overflow-hidden rounded-t-[126px] rounded-b-md border border-[#D8C3A5]/50 bg-[#F3ECE1]">
         <button
           type="button"
           onClick={() => onSelectProduct(product)}
           className="block w-full h-full text-left focus:outline-none"
         >
-          <SafeImage
-            src={product.images[0]}
-            alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+          <div className="relative h-full w-full overflow-hidden">
+            <SafeImage
+              src={product.images[0]}
+              alt={product.name}
+              className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none ${
+                product.images[1] ? 'group-hover:opacity-0 group-focus-within:opacity-0' : ''
+              }`}
+            />
+
+            {product.images[1] && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 ease-out group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+              >
+                <SafeImage
+                  src={product.images[1]}
+                  alt=""
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                />
+              </div>
+            )}
+
+            {product.tastingNotes?.slice(0, 3).map((note, index) => (
+              <span
+                key={note}
+                aria-hidden="true"
+                className={`pointer-events-none absolute z-20 max-w-[48%] scale-0 border border-[#D8C3A5]/70 bg-[#FFFDF9]/95 px-2.5 py-1 text-center text-[9px] uppercase leading-tight tracking-[0.1em] text-[#30221D] opacity-0 shadow-sm transition-all duration-700 ease-[cubic-bezier(0.28,0.71,0,0.98)] group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 motion-reduce:transition-none motion-reduce:duration-0 ${INGREDIENT_CALLOUT_POSITIONS[index]}`}
+                style={{ transitionDelay: `${index * 90}ms` }}
+              >
+                {note}
+              </span>
+            ))}
+          </div>
         </button>
 
         {/* Top Left Editorial Badge */}
         {product.badge && (
-          <span className="absolute top-3 left-3 bg-[#FFFDF9]/95 backdrop-blur-sm text-[#30221D] border border-[#D8C3A5]/60 px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] font-medium">
+          <span className="absolute bottom-3 left-3 rounded-full border border-[#4B3028]/70 bg-[#4B3028] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#FFFDF9]">
             {product.badge}
           </span>
         )}
@@ -941,10 +1102,11 @@ const ProductCard = ({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            spawnCookieCrumbs(e);
             onToggleWishlist(product.id);
           }}
           aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center bg-[#FFFDF9]/90 backdrop-blur-sm border border-[#D8C3A5]/50 text-[#30221D] transition-colors hover:bg-[#4B3028] hover:text-[#FFFDF9]"
+          className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-[#4B3028]/70 bg-[#FFFDF9]/95 text-[#30221D] transition-transform hover:scale-110"
         >
           <Heart
             className={`w-4 h-4 transition-transform active:scale-90 ${
@@ -970,10 +1132,10 @@ const ProductCard = ({
       </div>
 
       {/* Product Details */}
-      <div className="flex flex-col flex-1 p-5">
-        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.15em] text-[#4B3028]/75 mb-1.5">
+      <div className="flex flex-1 flex-col px-2.5 pt-4">
+        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#4B3028]/80">
           <span>{product.subcategory}</span>
-          <span>{defaultVariant.label.split(' ')[0]}</span>
+          <span>{formatINR(defaultVariant.price)}</span>
         </div>
 
         <button
@@ -981,41 +1143,53 @@ const ProductCard = ({
           onClick={() => onSelectProduct(product)}
           className="text-left focus:outline-none"
         >
-          <h3 className="font-serif-editorial text-xl leading-snug text-[#30221D] font-medium group-hover:text-[#4B3028] transition-colors line-clamp-2">
+          <h3 className="font-serif-editorial text-xl font-semibold leading-snug text-[#30221D] transition-colors group-hover:text-[#4B3028] line-clamp-2">
             {product.name}
           </h3>
         </button>
 
-        <p className="text-[13px] text-[#30221D]/70 leading-relaxed mt-2 line-clamp-2 flex-1">
+        <p className="mt-2 flex-1 text-[13px] leading-relaxed text-[#30221D]/70 line-clamp-2">
           {product.shortDesc}
         </p>
 
-        <div className="mt-4 pt-4 border-t border-[#D8C3A5]/35 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[10px] uppercase tracking-widest text-[#30221D]/55 block">
-              Starting at
+        <div className="mt-4 flex items-center gap-2 border-t border-[#D8C3A5]/45 pt-3">
+          <div className="inline-flex items-center rounded-full border border-[#4B3028]/70 bg-[#F8F3EB] px-1.5 py-1">
+            <button
+              type="button"
+              onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+              className="p-1 text-[#30221D] hover:opacity-70"
+              aria-label={`Decrease ${product.name} quantity`}
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-2 text-xs font-semibold text-[#30221D]" aria-live="polite">
+              {quantity}
             </span>
-            <span className="font-serif-editorial text-xl font-semibold text-[#30221D]">
-              {formatINR(defaultVariant.price)}
-            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((current) => current + 1)}
+              className="p-1 text-[#30221D] hover:opacity-70"
+              aria-label={`Increase ${product.name} quantity`}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
-
           <button
             type="button"
-            onClick={() =>
+            onClick={(event) => {
+              spawnCookieCrumbs(event);
               onAddToCart({
                 productId: product.id,
                 name: product.name,
                 image: product.images[0],
                 variant: defaultVariant.label,
                 price: defaultVariant.price,
-                quantity: 1
-              })
-            }
-            className="px-4 py-2.5 bg-[#4B3028] text-[#FFFDF9] text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-[#30221D] transition-colors flex items-center gap-1.5"
+                quantity
+              });
+            }}
+            className="flex-1 rounded-full border border-[#4B3028] bg-[#EAD8D0] px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#30221D] shadow-[2px_2px_0px_#4B3028] transition-all hover:bg-[#DFC4BA] active:translate-x-px active:translate-y-px active:shadow-none sm:text-[11px]"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Add
+            Add · {formatINR(defaultVariant.price * quantity)}
           </button>
         </div>
       </div>
@@ -1038,6 +1212,8 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [visibleProductCount, setVisibleProductCount] = useState(PRODUCTS_PER_BATCH);
+  const loadMoreRef = useRef(null);
 
   // Cart, Wishlist & Drawers State
   const [cart, setCart] = useState([
@@ -1078,9 +1254,63 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return undefined;
+
+    const revealedKeys = new Set();
+    const observedNodes = new WeakSet();
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-revealed');
+          const revealKey = entry.target.dataset.revealKey;
+          if (revealKey) revealedKeys.add(revealKey);
+          observedNodes.delete(entry.target);
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -7% 0px' }
+    );
+
+    const observeRevealNode = (node) => {
+      if (!(node instanceof Element) || !node.matches('[data-reveal]')) return;
+      const revealKey = node.dataset.revealKey;
+      if (node.classList.contains('is-revealed') || (revealKey && revealedKeys.has(revealKey))) {
+        node.classList.add('is-revealed');
+        return;
+      }
+      if (!observedNodes.has(node)) {
+        observedNodes.add(node);
+        revealObserver.observe(node);
+      }
+    };
+
+    const scanNode = (node) => {
+      if (!(node instanceof Element)) return;
+      observeRevealNode(node);
+      node.querySelectorAll('[data-reveal]').forEach(observeRevealNode);
+    };
+
+    document.documentElement.classList.add('has-scroll-reveal');
+    scanNode(document.body);
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => mutation.addedNodes.forEach(scanNode));
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      mutationObserver.disconnect();
+      revealObserver.disconnect();
+      document.documentElement.classList.remove('has-scroll-reveal');
+    };
+  }, []);
+
   // Scroll to top on page transition
   const navigateTo = (page, options = {}) => {
     setActivePage(page);
+    if (page === 'shop') setVisibleProductCount(PRODUCTS_PER_BATCH);
     if (options.category !== undefined) {
       setSelectedCategory(options.category);
       setSelectedSubcategory(options.subcategory || 'All');
@@ -1188,6 +1418,37 @@ export default function App() {
     }
     return list;
   }, [selectedCategory, selectedSubcategory, searchQuery, sortBy]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (
+      activePage !== 'shop' ||
+      !sentinel ||
+      visibleProductCount >= filteredProducts.length ||
+      !('IntersectionObserver' in window)
+    ) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.unobserve(sentinel);
+          setVisibleProductCount((count) =>
+            Math.min(count + PRODUCTS_PER_BATCH, filteredProducts.length)
+          );
+        }
+      },
+      { rootMargin: '480px 0px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [activePage, filteredProducts.length, visibleProductCount]);
+
+  const loadMoreProducts = () => {
+    setVisibleProductCount((count) => Math.min(count + PRODUCTS_PER_BATCH, filteredProducts.length));
+  };
 
   const bestsellers = useMemo(() => PRODUCTS.filter((p) => p.bestseller).slice(0, 8), []);
 
@@ -1320,6 +1581,7 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
+                    setVisibleProductCount(PRODUCTS_PER_BATCH);
                     if (activePage !== 'shop') {
                       setActivePage('shop');
                       setSelectedCategory('All');
@@ -1333,7 +1595,10 @@ export default function App() {
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setVisibleProductCount(PRODUCTS_PER_BATCH);
+                    }}
                     className="text-xs uppercase tracking-wider text-[#4B3028] hover:underline"
                   >
                     Clear
@@ -1392,18 +1657,34 @@ export default function App() {
     return (
       <div className="animate-fade-in">
         {/* C. FULL-WIDTH EDITORIAL HERO SECTION */}
-        <section className="relative w-full min-h-[84vh] lg:min-h-[88vh] flex items-center overflow-hidden bg-[#30221D]">
+        <section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-[#30221D] lg:min-h-[88vh]">
           <SafeImage
             src={IMAGES.heroCake}
             alt="Mumma's Bakery Signature Patisserie Cake"
+            loading="eager"
+            fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
           />
           {/* Refined Editorial Gradient Scrim */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#30221D]/85 via-[#30221D]/55 to-[#30221D]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#30221D]/90 via-[#30221D]/45 to-[#30221D]/15" />
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-20 w-full">
-            <div className="max-w-2xl text-[#FFFDF9]">
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 bg-[#FFFDF9]/10 backdrop-blur-md border border-[#D8C3A5]/40 mb-6">
+          <div className="absolute right-4 top-4 z-20 sm:right-10 sm:top-8">
+            <RotatingBakerySticker
+              onClick={(event) => {
+                spawnCookieCrumbs(event);
+                navigateTo('shop', { category: 'All' });
+              }}
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 px-4 pb-12 pt-28 sm:px-6 lg:flex-row lg:items-end lg:px-10 lg:pb-16">
+            <div className="max-w-4xl text-[#FFFDF9]">
+              <div
+                data-reveal="up"
+                data-reveal-key="hero-eyebrow"
+                style={{ '--reveal-delay': '80ms' }}
+                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 bg-[#FFFDF9]/10 backdrop-blur-md border border-[#D8C3A5]/40 mb-6"
+              >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EAD8D0]" />
                 <span className="text-[11px] uppercase tracking-[0.24em] text-[#EAD8D0] font-medium">
                   Mumma&apos;s Bakery • Every Bite Feels Like Home
@@ -1411,36 +1692,46 @@ export default function App() {
               </div>
 
               <h1 className="font-serif-editorial text-4xl sm:text-6xl lg:text-[68px] font-medium leading-[1.06] tracking-tight text-[#FFFDF9]">
-                Made with Love.
-                <br />
-                <span className="italic font-normal text-[#EAD8D0]">Crafted to Delight.</span>
+                <span className="block overflow-hidden pb-1">
+                  <span
+                    data-reveal="line"
+                    data-reveal-key="hero-title-love"
+                    style={{ '--reveal-delay': '150ms' }}
+                    className="block"
+                  >
+                    Made with Love.
+                  </span>
+                </span>
+                <span className="block overflow-hidden pb-1">
+                  <span
+                    data-reveal="line"
+                    data-reveal-key="hero-title-delight"
+                    style={{ '--reveal-delay': '300ms' }}
+                    className="block italic font-normal text-[#EAD8D0]"
+                  >
+                    Crafted to Delight.
+                  </span>
+                </span>
               </h1>
 
-              <p className="mt-6 text-base sm:text-lg text-[#FFFDF9]/85 leading-relaxed max-w-xl font-light">
+              <p
+                data-reveal="up"
+                data-reveal-key="hero-copy"
+                style={{ '--reveal-delay': '450ms' }}
+                className="mt-5 max-w-2xl text-sm font-light leading-relaxed text-[#FFFDF9]/85 sm:text-base lg:text-lg"
+              >
                 Thoughtfully crafted cakes, indulgent bakes and beautiful gifting experiences for
                 life&apos;s sweetest moments — baked fresh to order with Belgian couverture,
                 cultured butter, and Mumma&apos;s timeless care.
               </p>
 
-              <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('shop', { category: 'All' })}
-                  className="px-8 py-4 bg-[#FFFDF9] text-[#30221D] text-xs uppercase tracking-[0.2em] font-semibold hover:bg-[#EAD8D0] transition-colors text-center"
-                >
-                  Explore Our Collection
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('custom-cakes')}
-                  className="px-8 py-4 bg-transparent border border-[#FFFDF9]/75 text-[#FFFDF9] text-xs uppercase tracking-[0.2em] font-semibold hover:bg-[#FFFDF9]/15 transition-colors text-center"
-                >
-                  Customise Your Cake
-                </button>
-              </div>
-
               {/* Subtle Trust Pillars */}
-              <div className="mt-12 pt-6 border-t border-[#FFFDF9]/20 grid grid-cols-3 gap-4 max-w-lg text-xs text-[#FFFDF9]/80">
+              <div
+                data-reveal="up"
+                data-reveal-key="hero-trust"
+                style={{ '--reveal-delay': '600ms' }}
+                className="mt-8 grid max-w-lg grid-cols-3 gap-3 border-t border-[#FFFDF9]/25 pt-5 text-[10px] text-[#FFFDF9]/85 sm:mt-10 sm:gap-4 sm:text-xs"
+              >
                 <div>
                   <span className="font-serif-editorial text-lg text-[#EAD8D0] block">100% Fresh</span>
                   Baked to Order Daily
@@ -1455,6 +1746,54 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            <div
+              data-reveal="up"
+              data-reveal-key="hero-actions"
+              style={{ '--reveal-delay': '760ms' }}
+              className="flex shrink-0 flex-col gap-3 sm:flex-row lg:w-64 lg:flex-col"
+            >
+              <button
+                type="button"
+                onClick={(event) => {
+                  spawnCookieCrumbs(event);
+                  navigateTo('shop', { category: 'All' });
+                }}
+                className="rounded-full border border-[#4B3028] bg-[#EAD8D0] px-7 py-3.5 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#30221D] shadow-[3px_3px_0px_#4B3028] transition-all hover:bg-[#DFC4BA] active:translate-x-px active:translate-y-px active:shadow-none sm:px-8 sm:py-4"
+              >
+                Explore Our Collection
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  spawnCookieCrumbs(event);
+                  navigateTo('custom-cakes');
+                }}
+                className="rounded-full border border-[#FFFDF9]/75 bg-[#FFFDF9]/90 px-7 py-3.5 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#30221D] transition-colors hover:bg-[#FFFDF9] sm:px-8 sm:py-4"
+              >
+                Customise Your Cake
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="bakery-ribbon overflow-hidden border-y border-[#D8C3A5]/45 bg-[#FFFDF9] py-5 sm:py-7" aria-label="Fresh from Mumma's kitchen">
+          <div className="bakery-ribbon-track flex items-center gap-3 px-3 sm:gap-4 sm:px-4" aria-hidden="true">
+            {[...galleryItems, ...galleryItems].map((item, index) => (
+              <div
+                key={`${item.caption}-${index}`}
+                className="relative h-24 w-40 shrink-0 overflow-hidden border border-[#D8C3A5]/45 sm:h-32 sm:w-52"
+              >
+                <SafeImage
+                  src={item.img}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-[#30221D]/60 px-2 py-1.5 text-[8px] uppercase leading-tight tracking-[0.12em] text-[#FFFDF9] sm:text-[9px]">
+                  {item.caption}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -1462,24 +1801,27 @@ export default function App() {
         <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
             <div>
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-2">
+              <span data-reveal="up" data-reveal-key="categories-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-2">
                 Curated Patisserie Collections
               </span>
-              <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium">
+              <h2 data-reveal="up" data-reveal-key="categories-title" className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium">
                 Shop by Category
               </h2>
             </div>
-            <p className="text-sm text-[#30221D]/70 max-w-md leading-relaxed">
+            <p data-reveal="up" data-reveal-key="categories-copy" className="text-sm text-[#30221D]/70 max-w-md leading-relaxed">
               From bespoke celebration tiers and heirloom hampers to slow-baked cheesecakes and
               morning sourdough.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.map((cat, index) => (
               <button
                 key={cat.id}
                 type="button"
+                data-reveal="up"
+                data-reveal-key={`category-${cat.id}`}
+                style={{ '--reveal-delay': `${(index % 3) * 90}ms` }}
                 onClick={() => {
                   if (cat.id === 'Customised Cakes') {
                     navigateTo('shop', { category: 'Customised Cakes' });
@@ -1514,7 +1856,7 @@ export default function App() {
         </section>
 
         {/* E. BESTSELLERS SECTION (8 SIGNATURE PRODUCTS) */}
-        <section className="py-20 lg:py-24 bg-[#FFFDF9] border-y border-[#D8C3A5]/45">
+        <section className="py-20 lg:py-24 bg-[#FFFDF9] border-y border-[#D8C3A5]/45" data-reveal="up" data-reveal-key="home-bestsellers">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
               <div>
@@ -1551,7 +1893,7 @@ export default function App() {
         </section>
 
         {/* F. CUSTOMISED CAKES SHOWCASE */}
-        <section className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+        <section className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10" data-reveal="up" data-reveal-key="home-custom-cakes">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-[#FFFDF9] border border-[#D8C3A5]/55 p-6 sm:p-10 lg:p-14">
             <div className="lg:col-span-6 relative aspect-[4/4.3] overflow-hidden bg-[#EAD8D0]/30">
               <SafeImage
@@ -1567,13 +1909,13 @@ export default function App() {
             </div>
 
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium mb-3">
+              <span data-reveal="up" data-reveal-key="custom-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium mb-3">
                 Bespoke Cake Atelier
               </span>
-              <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
+              <h2 data-reveal="up" data-reveal-key="custom-title" style={{ '--reveal-delay': '100ms' }} className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
                 Customised Cakes for Life&apos;s Unforgettable Chapters
               </h2>
-              <p className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
+              <p data-reveal="up" data-reveal-key="custom-copy" style={{ '--reveal-delay': '200ms' }} className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
                 Whether it is a child&apos;s first birthday, a golden anniversary, an intimate
                 floral wedding tier, or a cherished edible photo cake — our pastry artists collaborate
                 with you on every flavour layer, palette knife finish, and handwritten inscription.
@@ -1619,17 +1961,17 @@ export default function App() {
         </section>
 
         {/* G. HAMPERS & GIFTING SECTION */}
-        <section className="py-20 lg:py-28 bg-[#EAD8D0]/45 border-y border-[#D8C3A5]/50">
+        <section className="py-20 lg:py-28 bg-[#EAD8D0]/45 border-y border-[#D8C3A5]/50" data-reveal="up" data-reveal-key="home-hampers">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               <div className="lg:col-span-5 order-2 lg:order-1">
-                <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
+                <span data-reveal="up" data-reveal-key="gifting-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
                   Curated Gifting & Keepsake Trunks
                 </span>
-                <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
+                <h2 data-reveal="up" data-reveal-key="gifting-title" style={{ '--reveal-delay': '100ms' }} className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
                   Make Every Celebration Sweeter.
                 </h2>
-                <p className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
+                <p data-reveal="up" data-reveal-key="gifting-copy" style={{ '--reveal-delay': '200ms' }} className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
                   Thoughtfully assembled gift boxes wrapped in linen-textured boards, satin
                   ribbons, and wax-sealed notes. Fill your hamper with small-batch cookies,
                   Belgian brownies, tea loaves, couverture bonbons, and Chikmagalur roast coffee.
@@ -1689,7 +2031,7 @@ export default function App() {
         </section>
 
         {/* H. BRAND STORY SECTION */}
-        <section className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+        <section className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10" data-reveal="up" data-reveal-key="home-story">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6">
               <div className="relative aspect-[4/3.6] overflow-hidden border border-[#D8C3A5]/50">
@@ -1702,18 +2044,18 @@ export default function App() {
             </div>
 
             <div className="lg:col-span-6 lg:pl-6">
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
+              <span data-reveal="up" data-reveal-key="story-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
                 Our Heritage & Philosophy
               </span>
-              <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
+              <h2 data-reveal="up" data-reveal-key="story-title" style={{ '--reveal-delay': '100ms' }} className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium leading-tight">
                 Born in a Home Kitchen. Perfected as a Luxury Patisserie.
               </h2>
-              <p className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
+              <p data-reveal="up" data-reveal-key="story-copy-one" style={{ '--reveal-delay': '200ms' }} className="mt-5 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
                 Mumma&apos;s Bakery began with a handwritten recipe notebook, the aroma of browned
                 butter wafting through sunlit afternoons, and an uncompromising belief that real
                 ingredients need no shortcuts.
               </p>
-              <p className="mt-4 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
+              <p data-reveal="up" data-reveal-key="story-copy-two" style={{ '--reveal-delay': '300ms' }} className="mt-4 text-[#30221D]/75 leading-relaxed text-sm sm:text-base">
                 Today, every sponge, laminated croissant, and slow-baked cheesecake is crafted in
                 small batches using single-origin Belgian couverture, 84% cultured butter, organic
                 stone-milled flours, and zero artificial preservatives or premixes.
@@ -1758,13 +2100,13 @@ export default function App() {
         </section>
 
         {/* I. INSTAGRAM / VISUAL GALLERY SECTION */}
-        <section className="py-16 lg:py-24 bg-[#FFFDF9] border-t border-[#D8C3A5]/45">
+        <section className="py-16 lg:py-24 bg-[#FFFDF9] border-t border-[#D8C3A5]/45" data-reveal="up" data-reveal-key="home-gallery">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
             <div className="text-center max-w-xl mx-auto mb-12">
-              <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-2">
+              <span data-reveal="up" data-reveal-key="gallery-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-2">
                 @mummasbakery.in
               </span>
-              <h2 className="font-serif-editorial text-3xl sm:text-4xl text-[#30221D] font-medium">
+              <h2 data-reveal="up" data-reveal-key="gallery-title" style={{ '--reveal-delay': '100ms' }} className="font-serif-editorial text-3xl sm:text-4xl text-[#30221D] font-medium">
                 From Our Oven & Patisserie Table
               </h2>
             </div>
@@ -1791,14 +2133,14 @@ export default function App() {
         </section>
 
         {/* J. NEWSLETTER SECTION */}
-        <section className="py-20 lg:py-24 px-4 sm:px-6 lg:px-10 max-w-4xl mx-auto text-center">
-          <span className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
+        <section className="py-20 lg:py-24 px-4 sm:px-6 lg:px-10 max-w-4xl mx-auto text-center" data-reveal="up" data-reveal-key="home-newsletter">
+          <span data-reveal="up" data-reveal-key="newsletter-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-3">
             The Patisserie Letter
           </span>
-          <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium">
+          <h2 data-reveal="up" data-reveal-key="newsletter-title" style={{ '--reveal-delay': '100ms' }} className="font-serif-editorial text-3xl sm:text-5xl text-[#30221D] font-medium">
             A Little Sweetness in Your Inbox
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-[#30221D]/75 max-w-lg mx-auto leading-relaxed">
+          <p data-reveal="up" data-reveal-key="newsletter-copy" style={{ '--reveal-delay': '200ms' }} className="mt-4 text-sm sm:text-base text-[#30221D]/75 max-w-lg mx-auto leading-relaxed">
             Receive seasonal menu previews, festive hamper lookbooks, and an exclusive welcome
             treat on your first order from Mumma&apos;s Bakery.
           </p>
@@ -1903,6 +2245,7 @@ export default function App() {
             onClick={() => {
               setSelectedCategory('All');
               setSelectedSubcategory('All');
+              setVisibleProductCount(PRODUCTS_PER_BATCH);
             }}
             className={`px-4 py-2.5 text-xs uppercase tracking-[0.15em] whitespace-nowrap border transition-colors ${
               selectedCategory === 'All'
@@ -1919,6 +2262,7 @@ export default function App() {
               onClick={() => {
                 setSelectedCategory(cat.id);
                 setSelectedSubcategory('All');
+                setVisibleProductCount(PRODUCTS_PER_BATCH);
               }}
               className={`px-4 py-2.5 text-xs uppercase tracking-[0.15em] whitespace-nowrap border transition-colors ${
                 selectedCategory === cat.id
@@ -1939,7 +2283,10 @@ export default function App() {
             </span>
             <button
               type="button"
-              onClick={() => setSelectedSubcategory('All')}
+              onClick={() => {
+                setSelectedSubcategory('All');
+                setVisibleProductCount(PRODUCTS_PER_BATCH);
+              }}
               className={`px-3 py-1 text-xs border transition-colors ${
                 selectedSubcategory === 'All'
                   ? 'bg-[#EAD8D0] border-[#4B3028]/40 text-[#30221D] font-medium'
@@ -1952,7 +2299,10 @@ export default function App() {
               <button
                 key={sub}
                 type="button"
-                onClick={() => setSelectedSubcategory(sub)}
+                onClick={() => {
+                  setSelectedSubcategory(sub);
+                  setVisibleProductCount(PRODUCTS_PER_BATCH);
+                }}
                 className={`px-3 py-1 text-xs border transition-colors ${
                   selectedSubcategory === sub
                     ? 'bg-[#EAD8D0] border-[#4B3028]/40 text-[#30221D] font-medium'
@@ -1972,7 +2322,10 @@ export default function App() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleProductCount(PRODUCTS_PER_BATCH);
+              }}
               placeholder="Filter bakes by flavour or name..."
               className="w-full pl-10 pr-4 py-2 bg-[#F8F3EB] border border-[#D8C3A5]/50 text-xs text-[#30221D] focus:outline-none focus:border-[#4B3028]"
             />
@@ -1980,13 +2333,17 @@ export default function App() {
 
           <div className="flex items-center justify-between sm:justify-end gap-4">
             <span className="text-xs text-[#30221D]/70">
-              Showing <strong>{filteredProducts.length}</strong> creations
+              Showing <strong>{Math.min(visibleProductCount, filteredProducts.length)}</strong> of{' '}
+              <strong>{filteredProducts.length}</strong> creations
             </span>
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#4B3028]" />
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setVisibleProductCount(PRODUCTS_PER_BATCH);
+                }}
                 aria-label="Sort products"
                 className="bg-[#F8F3EB] border border-[#D8C3A5]/60 px-3 py-2 text-xs text-[#30221D] focus:outline-none focus:border-[#4B3028]"
               >
@@ -2014,6 +2371,7 @@ export default function App() {
                 setSelectedCategory('All');
                 setSelectedSubcategory('All');
                 setSearchQuery('');
+                setVisibleProductCount(PRODUCTS_PER_BATCH);
               }}
               className="mt-6 px-6 py-3 bg-[#4B3028] text-[#FFFDF9] text-xs uppercase tracking-[0.18em]"
             >
@@ -2022,7 +2380,7 @@ export default function App() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
-            {filteredProducts.map((product) => (
+            {filteredProducts.slice(0, visibleProductCount).map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
@@ -2033,6 +2391,19 @@ export default function App() {
                 onToggleWishlist={toggleWishlist}
               />
             ))}
+          </div>
+        )}
+
+        {visibleProductCount < filteredProducts.length && (
+          <div className="mt-10 flex justify-center">
+            <button
+              ref={loadMoreRef}
+              type="button"
+              onClick={loadMoreProducts}
+              className="px-6 py-3 border border-[#4B3028]/45 text-[#4B3028] text-xs uppercase tracking-[0.18em] font-medium hover:bg-[#4B3028] hover:text-[#FFFDF9] transition-colors"
+            >
+              Load More Creations
+            </button>
           </div>
         )}
       </div>
