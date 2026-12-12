@@ -407,7 +407,7 @@ const CATEGORIES = [
   },
   {
     id: 'Baked Goods',
-    title: 'Baked Goods',
+    title: 'GuiLt-FrEE SnAcKs',
     tagline: 'Morning viennoiserie, cookies & sourdough',
     image: IMAGES.catBakedGoods,
     subcategories: [
@@ -2203,14 +2203,14 @@ export default function App() {
             </button>
             <ChevronRight className="w-3.5 h-3.5" />
             <span className="text-[#30221D] font-medium">
-              {selectedCategory === 'All' ? 'All Collections' : selectedCategory}
+              {selectedCategory === 'All' ? 'All Collections' : activeCategoryObj?.title || selectedCategory}
             </span>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="font-serif-editorial text-4xl sm:text-5xl text-[#30221D] font-medium">
-                {selectedCategory === 'All' ? 'The Complete Patisserie Menu' : selectedCategory}
+                {selectedCategory === 'All' ? 'The Complete Patisserie Menu' : activeCategoryObj?.title || selectedCategory}
               </h1>
               <p className="text-sm text-[#30221D]/70 mt-2 max-w-2xl">
                 {activeCategoryObj
