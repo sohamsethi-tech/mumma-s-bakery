@@ -1798,8 +1798,8 @@ export default function App() {
         </section>
 
         {/* D. SHOP BY CATEGORY (ALL 6 PRODUCT CATEGORIES) */}
-        <section className="py-20 lg:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+        <section className="py-12 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-12 gap-4">
             <div>
               <span data-reveal="up" data-reveal-key="categories-kicker" className="text-[11px] uppercase tracking-[0.24em] text-[#4B3028] font-medium block mb-2">
                 Curated Patisserie Collections
@@ -1814,7 +1814,7 @@ export default function App() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
             {CATEGORIES.map((cat, index) => (
               <button
                 key={cat.id}
@@ -1829,25 +1829,27 @@ export default function App() {
                     navigateTo('shop', { category: cat.id });
                   }
                 }}
-                className="group relative aspect-[4/4.4] overflow-hidden bg-[#EAD8D0]/40 border border-[#D8C3A5]/50 text-left focus:outline-none"
+                className="group flex min-w-0 flex-col rounded-t-[72px] rounded-b-lg border border-[#D8C3A5]/75 bg-[#FFFDF9] p-2 text-left transition-all duration-500 hover:-translate-y-1 hover:border-[#4B3028]/50 hover:shadow-[5px_5px_0px_rgba(75,48,40,0.22)] focus:outline-none sm:rounded-t-[136px] sm:rounded-b-lg sm:p-2.5"
               >
-                <SafeImage
-                  src={cat.image}
-                  alt={cat.title}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#30221D]/85 via-[#30221D]/25 to-transparent" />
+                <div className="relative aspect-[4/4.6] overflow-hidden rounded-t-[64px] rounded-b-md border border-[#D8C3A5]/50 bg-[#F3ECE1] sm:rounded-t-[126px]">
+                  <SafeImage
+                    src={cat.image}
+                    alt={cat.title}
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                </div>
 
-                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7 text-[#FFFDF9]">
-                  <span className="text-[10px] uppercase tracking-[0.22em] text-[#EAD8D0] block mb-1.5">
+                <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1 sm:px-2.5 sm:pt-4">
+                  <span className="text-[8px] uppercase tracking-[0.12em] text-[#4B3028]/80 sm:text-[10px] sm:tracking-wider">
                     {cat.subcategories.length} Specialties
                   </span>
-                  <h3 className="font-serif-editorial text-2xl sm:text-3xl font-medium">
+                  <h3 className="mt-1 font-serif-editorial text-base font-semibold leading-snug text-[#30221D] transition-colors group-hover:text-[#4B3028] sm:text-xl">
                     {cat.title}
                   </h3>
-                  <p className="text-xs text-[#FFFDF9]/80 mt-1.5 line-clamp-1">{cat.tagline}</p>
-                  <div className="mt-4 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#EAD8D0] group-hover:translate-x-1 transition-transform">
-                    Explore Collection <ArrowRight className="w-3.5 h-3.5" />
+                  <p className="mt-1.5 line-clamp-1 text-[10px] leading-relaxed text-[#30221D]/70 sm:text-[13px]">{cat.tagline}</p>
+                  <div className="mt-3 flex items-center justify-between border-t border-[#D8C3A5]/45 pt-2.5 text-[8px] font-semibold uppercase tracking-[0.1em] text-[#4B3028] sm:mt-4 sm:pt-3 sm:text-[10px] sm:tracking-[0.15em]">
+                    <span>Explore</span>
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1 sm:h-3.5 sm:w-3.5" />
                   </div>
                 </div>
               </button>
