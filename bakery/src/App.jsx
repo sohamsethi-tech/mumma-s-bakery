@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { WowStyles, Splash, ScrollProgress, HeroWow, BigMarquee, StatsBand, useTilt } from './wow-upgrade';
 import {
   ShoppingBag,
   Search,
@@ -1041,9 +1042,13 @@ const ProductCard = ({
 }) => {
   const [quantity, setQuantity] = useState(1);
   const defaultVariant = product.variants[0];
+  const tilt = useTilt();
 
   return (
       <div
+        ref={tilt.ref}
+        onMouseMove={tilt.onMouseMove}
+        onMouseLeave={tilt.onMouseLeave}
         data-reveal="up"
         data-reveal-key={`product-${product.id}`}
         className="group flex flex-col rounded-t-[136px] rounded-b-lg border border-[#D8C3A5]/75 bg-[#FFFDF9] p-2.5 transition-all duration-500 hover:-translate-y-1 hover:border-[#4B3028]/50 hover:shadow-[5px_5px_0px_rgba(75,48,40,0.22)] motion-reduce:transform-none"
@@ -1626,6 +1631,17 @@ export default function App() {
   const HomePage = () => {
     const [newsletterEmail, setNewsletterEmail] = useState('');
     const [newsletterSubmitted, setNewsletterSubmitted] = useState(false);
+    const ribbonTrackRef = useRef(null);
+
+    useEffect(() => {
+      const track = ribbonTrackRef.current;
+      if (!track || !('IntersectionObserver' in window)) return undefined;
+      const observer = new IntersectionObserver(([entry]) => {
+        track.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
+      });
+      observer.observe(track);
+      return () => observer.disconnect();
+    }, []);
 
     const galleryItems = [
       {
@@ -1657,128 +1673,17 @@ export default function App() {
     return (
       <div className="animate-fade-in">
         {/* C. FULL-WIDTH EDITORIAL HERO SECTION */}
-        <section className="relative flex min-h-[85vh] w-full items-end overflow-hidden bg-[#30221D] lg:min-h-[88vh]">
-          <SafeImage
-            src={IMAGES.heroCake}
-            alt="Mumma's Bakery Signature Patisserie Cake"
-            loading="eager"
-            fetchPriority="high"
-            className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
-          />
-          {/* Refined Editorial Gradient Scrim */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#30221D]/90 via-[#30221D]/45 to-[#30221D]/15" />
-
-          <div className="absolute right-4 top-4 z-20 sm:right-10 sm:top-8">
-            <RotatingBakerySticker
-              onClick={(event) => {
-                spawnCookieCrumbs(event);
-                navigateTo('shop', { category: 'All' });
-              }}
-            />
-          </div>
-
-          <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-8 px-4 pb-12 pt-28 sm:px-6 lg:flex-row lg:items-end lg:px-10 lg:pb-16">
-            <div className="max-w-4xl text-[#FFFDF9]">
-              <div
-                data-reveal="up"
-                data-reveal-key="hero-eyebrow"
-                style={{ '--reveal-delay': '80ms' }}
-                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 bg-[#FFFDF9]/10 backdrop-blur-md border border-[#D8C3A5]/40 mb-6"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#EAD8D0]" />
-                <span className="text-[11px] uppercase tracking-[0.24em] text-[#EAD8D0] font-medium">
-                  Mumma&apos;s Bakery • Every Bite Feels Like Home
-                </span>
-              </div>
-
-              <h1 className="font-serif-editorial text-4xl sm:text-6xl lg:text-[68px] font-medium leading-[1.06] tracking-tight text-[#FFFDF9]">
-                <span className="block overflow-hidden pb-1">
-                  <span
-                    data-reveal="line"
-                    data-reveal-key="hero-title-love"
-                    style={{ '--reveal-delay': '150ms' }}
-                    className="block"
-                  >
-                    Made with Love.
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-1">
-                  <span
-                    data-reveal="line"
-                    data-reveal-key="hero-title-delight"
-                    style={{ '--reveal-delay': '300ms' }}
-                    className="block italic font-normal text-[#EAD8D0]"
-                  >
-                    Crafted to Delight.
-                  </span>
-                </span>
-              </h1>
-
-              <p
-                data-reveal="up"
-                data-reveal-key="hero-copy"
-                style={{ '--reveal-delay': '450ms' }}
-                className="mt-5 max-w-2xl text-sm font-light leading-relaxed text-[#FFFDF9]/85 sm:text-base lg:text-lg"
-              >
-                Thoughtfully crafted cakes, indulgent bakes and beautiful gifting experiences for
-                life&apos;s sweetest moments — baked fresh to order with Belgian couverture,
-                cultured butter, and Mumma&apos;s timeless care.
-              </p>
-
-              {/* Subtle Trust Pillars */}
-              <div
-                data-reveal="up"
-                data-reveal-key="hero-trust"
-                style={{ '--reveal-delay': '600ms' }}
-                className="mt-8 grid max-w-lg grid-cols-3 gap-3 border-t border-[#FFFDF9]/25 pt-5 text-[10px] text-[#FFFDF9]/85 sm:mt-10 sm:gap-4 sm:text-xs"
-              >
-                <div>
-                  <span className="font-serif-editorial text-lg text-[#EAD8D0] block">100% Fresh</span>
-                  Baked to Order Daily
-                </div>
-                <div>
-                  <span className="font-serif-editorial text-lg text-[#EAD8D0] block">Eggless Friendly</span>
-                  Dedicated Eggless Kitchen
-                </div>
-                <div>
-                  <span className="font-serif-editorial text-lg text-[#EAD8D0] block">Hand-Delivered</span>
-                  White-Glove Cake Care
-                </div>
-              </div>
-            </div>
-
-            <div
-              data-reveal="up"
-              data-reveal-key="hero-actions"
-              style={{ '--reveal-delay': '760ms' }}
-              className="flex shrink-0 flex-col gap-3 sm:flex-row lg:w-64 lg:flex-col"
-            >
-              <button
-                type="button"
-                onClick={(event) => {
-                  spawnCookieCrumbs(event);
-                  navigateTo('shop', { category: 'All' });
-                }}
-                className="rounded-full border border-[#4B3028] bg-[#EAD8D0] px-7 py-3.5 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#30221D] shadow-[3px_3px_0px_#4B3028] transition-all hover:bg-[#DFC4BA] active:translate-x-px active:translate-y-px active:shadow-none sm:px-8 sm:py-4"
-              >
-                Explore Our Collection
-              </button>
-              <button
-                type="button"
-                onClick={(event) => {
-                  spawnCookieCrumbs(event);
-                  navigateTo('custom-cakes');
-                }}
-                className="rounded-full border border-[#FFFDF9]/75 bg-[#FFFDF9]/90 px-7 py-3.5 text-center text-xs font-semibold uppercase tracking-[0.16em] text-[#30221D] transition-colors hover:bg-[#FFFDF9] sm:px-8 sm:py-4"
-              >
-                Customise Your Cake
-              </button>
-            </div>
-          </div>
-        </section>
+        <HeroWow
+          image={IMAGES.heroCake}
+          SafeImage={SafeImage}
+          spawnCookieCrumbs={spawnCookieCrumbs}
+          sticker={<RotatingBakerySticker onClick={(event) => { spawnCookieCrumbs(event); navigateTo('shop', { category: 'All' }); }} />}
+          onShop={() => navigateTo('shop', { category: 'All' })}
+          onCustom={() => navigateTo('custom-cakes')}
+        />
 
         <section className="bakery-ribbon overflow-hidden border-y border-[#D8C3A5]/45 bg-[#FFFDF9] py-5 sm:py-7" aria-label="Fresh from Mumma's kitchen">
-          <div className="bakery-ribbon-track flex items-center gap-3 px-3 sm:gap-4 sm:px-4" aria-hidden="true">
+          <div ref={ribbonTrackRef} className="bakery-ribbon-track flex items-center gap-3 px-3 sm:gap-4 sm:px-4" aria-hidden="true">
             {[...galleryItems, ...galleryItems].map((item, index) => (
               <div
                 key={`${item.caption}-${index}`}
@@ -1796,6 +1701,8 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        <BigMarquee />
 
         {/* D. SHOP BY CATEGORY (ALL 6 PRODUCT CATEGORIES) */}
         <section className="py-12 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto">
@@ -2031,6 +1938,8 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <StatsBand />
 
         {/* H. BRAND STORY SECTION */}
         <section className="py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10" data-reveal="up" data-reveal-key="home-story">
@@ -4495,6 +4404,9 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F3EB] text-[#30221D] selection:bg-[#4B3028] selection:text-[#FFFDF9]">
       <FontAndStyleInjector />
+      <WowStyles />
+      <Splash />
+      <ScrollProgress />
 
       {/* Sticky Top Header */}
       <Header />
@@ -4531,3 +4443,27 @@ export default function App() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
